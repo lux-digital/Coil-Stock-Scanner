@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#151515">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Coil Scanner">
-    <meta name="coil-build" content="2026-11-23.1">
+    <meta name="coil-build" content="2026-12-01.1">
     <link rel="apple-touch-icon" href="coil-icon.png?v=2">
     <link rel="icon" type="image/png" href="coil-icon.png?v=2">
     <link rel="manifest" href="manifest.webmanifest">
@@ -130,7 +130,9 @@
     <script defer src="scanner-core.js?v=15"></script>
     <script defer src="scanner-parser.js?v=11"></script>
     <script defer src="diagnostics.js?v=3"></script>
-    <script defer src="scanner.js?v=22"></script>
+    <script defer src="delivery-sheet.js?v=1"></script>
+    <script defer src="delivery.js?v=1"></script>
+    <script defer src="scanner.js?v=23"></script>
 
     <style>
         * {
@@ -435,7 +437,7 @@
             color: #555;
         }
 
-        input {
+        input, select {
             width: 100%;
             border: 1px solid var(--line);
             border-radius: 11px;
@@ -509,6 +511,41 @@
         #resultsCard {
             display: none;
         }
+
+        .delivery-inputs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .delivery-help {
+            margin: 10px 0 0;
+            color: #555;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .delivery-row {
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            padding: 10px 14px 14px;
+            margin-top: 10px;
+            background: #fafafa;
+        }
+
+        .delivery-row summary { padding: 5px 0; }
+
+        .delivery-row-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            padding: 12px 0;
+        }
+
+        .delivery-row-fields input { font-size: 15px; }
+
+        #deliveryStatus { margin-top: 12px; }
         #straightenedPreview,
         #secondPreview,
         #thirdPreview {
@@ -558,6 +595,9 @@
                 flex: 1;
                 min-width: 140px;
             }
+
+            .delivery-inputs,
+            .delivery-row-fields { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -595,6 +635,30 @@
     </header>
 
     <div id="updateNotice" class="update-notice" role="status" hidden><span id="updateNoticeText"></span></div>
+
+    <section class="card" aria-labelledby="deliveryTitle">
+        <div class="result-title">
+            <h2 id="deliveryTitle">Current Truck / Delivery</h2>
+            <span id="deliveryCount">0 coils</span>
+        </div>
+        <div class="delivery-inputs">
+            <div class="field">
+                <label for="deliveryBol">BOL # for this truck</label>
+                <input id="deliveryBol" type="text" autocomplete="off" placeholder="Enter BOL number">
+            </div>
+            <div class="field">
+                <label for="deliveryDate">Date received</label>
+                <input id="deliveryDate" type="date">
+            </div>
+        </div>
+        <p class="delivery-help">Review each scan, then add it to this truck. The BOL and date appear on every row of its Excel sheet.</p>
+        <div class="buttons">
+            <button class="save" id="downloadDelivery" type="button">DOWNLOAD EXCEL</button>
+            <button class="secondary" id="shareDelivery" type="button">SHARE EXCEL</button>
+            <button class="secondary" id="newDelivery" type="button">NEW TRUCK / DELIVERY</button>
+        </div>
+        <p id="deliveryStatus" class="delivery-help" role="status"></p>
+    </section>
 
     <section class="card">
         <button class="primary" id="startCamera">START LIVE SCANNER</button>
@@ -752,6 +816,7 @@
 
         <div class="buttons">
 
+            <button class="save" id="addToDelivery" type="button">ADD COIL TO DELIVERY</button>
 
             <button
                 class="secondary"
@@ -763,6 +828,8 @@
 
         </div>
 
+        <p id="addedNote" class="delivery-help" role="status" hidden></p>
+
         <details>
 
             <summary>
@@ -773,6 +840,14 @@
 
         </details>
 
+    </section>
+
+    <section class="card" aria-labelledby="deliveryRowsTitle">
+        <h2 id="deliveryRowsTitle">Coils on This Truck</h2>
+        <p id="deliveryEmpty" class="delivery-help">No coils added yet.</p>
+        <div id="deliveryRows"></div>
+        <label for="deliverySelect" style="margin-top:20px">Open a saved delivery</label>
+        <select id="deliverySelect" aria-label="Open a saved delivery"></select>
     </section>
 
 </div>
