@@ -8,13 +8,16 @@
   const progress = $('progressArea'), bar = $('progressBar'), status = $('progressText');
   const fullCanvas = document.createElement('canvas'), smallCanvas = document.createElement('canvas');
   let image = null, url = null, worker = null, stream = null, cameraTimer = null, captureTimer = null, scanning = false, pairing = false;
+  let currentScanRowId=null,currentScanDeliveryId=null;
   window.CoilScannerBusy=()=>scanning||pairing||!!stream;
   window.CoilHasResults=()=>results.style.display==='block';
   let lastLiveImage=null, lastLiveFound=null, capturedLive=null, alternatePhotos=[];
   let report={startedAt:new Date().toISOString(),source:'none',events:[],images:{},stage:'ready'};
   function event(name,details={}) {report.events.push({at:new Date().toISOString(),name,...details});if(report.events.length>240)report.events.shift();}
   function showReportButton(){ $('saveLiveReport').hidden=false;$('reportHint').hidden=false; }
-  function resetReport(source){capturedLive=null;alternatePhotos=[];$('secondPreviewDetails').hidden=true;$('secondPreview').removeAttribute('src');
+  function resetReport(source){capturedLive=null;alternatePhotos=[];currentScanRowId=null;currentScanDeliveryId=null;
+    $('addToDelivery').textContent='ADD COIL TO DELIVERY';$('addedNote').hidden=true;
+    $('secondPreviewDetails').hidden=true;$('secondPreview').removeAttribute('src');
     $('thirdPreviewDetails').hidden=true;$('thirdPreview').removeAttribute('src');
     report={startedAt:new Date().toISOString(),source,events:[],images:{},stage:'ready'};showReportButton();event('new-test');}
   function frameImage(frame,found,caption='Detection preview') {
@@ -85,6 +88,7 @@
     progress.style.display='none';if(url)URL.revokeObjectURL(url);url=null;
     resetReport('cleared');
   });
+  window.CoilResetForDelivery=()=>$('clearButton').click();
   $('rescanButton').addEventListener('click',()=>{results.style.display='none';window.scrollTo({top:0,behavior:'smooth'});});
   async function getWorker() {
     if(!worker)worker=Tesseract.createWorker('eng',1,{logger:m=>{
@@ -127,6 +131,16 @@
   results.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{
     const values=Object.fromEntries(core.FIELD_IDS.map(id=>[id,$(id).value.trim()]));check(values);
   }));
+  $('addToDelivery').addEventListener('click',()=>{
+    const values=Object.fromEntries(core.FIELD_IDS.map(id=>[id,$(id).value.trim()]));
+    const activeId=window.CoilDelivery.activeId();
+    const saved=window.CoilDelivery.addFromScan(values,currentScanDeliveryId===activeId?currentScanRowId:null);
+    if(!saved)return;
+    currentScanRowId=saved.id;currentScanDeliveryId=activeId;
+    $('addToDelivery').textContent='UPDATE SAVED COIL';
+    $('addedNote').hidden=false;
+    $('addedNote').textContent=(saved.replaced?'Updated saved coil.':'Coil added.')+' '+saved.count+' coil'+(saved.count===1?'':'s')+' on this truck.';
+  });
   async function recognizeRegion(ocr,canvas,rect,mode='6',whitelist=null) {
     const parameters={tessedit_pageseg_mode:mode,user_defined_dpi:'300'};
     if(whitelist!==null)parameters.tessedit_char_whitelist=whitelist;
